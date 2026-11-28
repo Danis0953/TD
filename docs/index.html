@@ -240,10 +240,24 @@ a{color:var(--green)}
 <!-- Einstellungen -->
 <div class="modal" id="mSet"><div class="box">
   <h3>Einstellungen</h3>
+  <div class="card" style="margin-top:0">
+    <label class="s" style="margin-top:0">Konto</label>
+    <p class="hint" id="accStat" data-dyn style="margin:4px 0 8px"></p>
+    <button class="btn" id="accIn" type="button" style="margin-bottom:0">Anmelden / Konto erstellen</button>
+    <div id="accOut" style="display:none">
+      <button class="btn sec" id="accOutBtn" type="button">Abmelden</button>
+      <div class="row">
+        <button class="btn sec" id="accPw" type="button" style="margin-bottom:0">Passwort ändern</button>
+        <button class="btn sec" id="accDel" type="button" style="margin-bottom:0">Konto löschen</button>
+      </div>
+    </div>
+  </div>
+  <div id="gistBox">
   <label class="s">GitHub-Token (für Sync zwischen Geräten)</label>
   <input type="password" id="sTok" placeholder="ghp_… oder github_pat_…" autocomplete="off">
   <p class="hint" id="sHint" data-dyn></p>
   <button class="btn" id="sSave">Speichern &amp; synchronisieren</button>
+  </div>
   <p class="hint" id="sStat" data-dyn></p>
   <div class="sw"><span>Bildschirm wach halten (damit Erinnerungen sicher kommen)</span><input type="checkbox" id="sWake"></div>
   <button class="btn sec" id="sNotif">🔔 Benachrichtigungen erlauben</button>
@@ -257,15 +271,45 @@ a{color:var(--green)}
   <input type="file" id="sFile" accept="application/json" style="display:none">
   <button class="btn sec" id="sClose" style="margin-top:8px">Schließen</button>
 </div></div>
+<div class="modal" id="mAuth"><div class="box">
+  <h3>Konto</h3>
+  <div class="row" style="margin-bottom:10px">
+    <button class="btn sec" id="aTabL" type="button" style="margin-bottom:0">Anmelden</button>
+    <button class="btn sec" id="aTabR" type="button" style="margin-bottom:0">Konto erstellen</button>
+  </div>
+  <label class="s">Benutzername</label>
+  <input id="aUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. danis">
+  <label class="s">Passwort</label>
+  <input type="password" id="aPw" autocomplete="current-password">
+  <div id="aRegBox" style="display:none">
+    <label class="s">Passwort wiederholen</label>
+    <input type="password" id="aPw2" autocomplete="new-password">
+    <div id="aCodeBox" style="display:none"><label class="s">Einladungscode</label><input id="aCode" autocomplete="off"></div>
+    <p class="hint">Hinweis: Aufgaben liegen unverschlüsselt auf dem Server; Passwörter bleiben mit deiner PIN verschlüsselt.</p>
+  </div>
+  <details id="aSrvBox"><summary class="hint">Server</summary>
+    <input id="aSrv" placeholder="https://td-by-danis.netlify.app" autocapitalize="none" spellcheck="false">
+  </details>
+  <p class="hint" id="aErr" data-dyn></p>
+  <button class="btn" id="aGoL" type="button">Anmelden</button>
+  <button class="btn" id="aGoR" type="button" style="display:none">Konto erstellen</button>
+  <button class="btn sec" id="aGuest" type="button" style="margin-bottom:0">Ohne Konto weiter</button>
+</div></div>
 <div id="toast"></div>
 
 <script>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
+/* Konto: Daten jedes Kontos liegen unter eigenem Präfix; ohne Konto (Gast) bleibt alles wie bisher */
+let acct=null;try{acct=JSON.parse(localStorage.getItem('td.acct')||'null')}catch(e){}
+if(acct&&!(acct.user&&acct.token))acct=null;
+const GLOBALK=new Set(['td.cfg','td.acct','td.sub','td.subDrop']);
+const PX=acct?'u.'+acct.user+'.':'';
+const K=k=>GLOBALK.has(k)?k:PX+k;
 const LS={
-  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  get(k,d){try{const v=localStorage.getItem(K(k));return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}}
 };
 let items=LS.get('td.items',[]);
 let cfg=LS.get('td.cfg',{token:'',gistId:'',wake:false,lastSync:0});
@@ -409,7 +453,40 @@ const DICT=[
 ["Benachrichtigungen aktiv ✓","Notifications active ✓","Bildirimler etkin ✓","Οι ειδοποιήσεις είναι ενεργές ✓"],
 ["Nicht erlaubt","Not allowed","İzin verilmedi","Δεν επιτρέπεται"],
 ["Backup eingespielt ✓","Backup restored ✓","Yedek yüklendi ✓","Το αντίγραφο ασφαλείας φορτώθηκε ✓"],
-["Datei ungültig","Invalid file","Geçersiz dosya","Μη έγκυρο αρχείο"]
+["Datei ungültig","Invalid file","Geçersiz dosya","Μη έγκυρο αρχείο"],
+["Konto","Account","Hesap","Λογαριασμός"],
+["Anmelden","Sign in","Giriş yap","Σύνδεση"],
+["Konto erstellen","Create account","Hesap oluştur","Δημιουργία λογαριασμού"],
+["Benutzername","Username","Kullanıcı adı","Όνομα χρήστη"],
+["z. B. danis","e.g. danis","örn. danis","π.χ. danis"],
+["Passwort","Password","Parola","Κωδικός"],
+["Passwort wiederholen","Repeat password","Parolayı tekrarla","Επανάληψη κωδικού"],
+["Einladungscode","Invitation code","Davet kodu","Κωδικός πρόσκλησης"],
+["Server","Server","Sunucu","Διακομιστής"],
+["Ohne Konto weiter","Continue without account","Hesapsız devam et","Συνέχεια χωρίς λογαριασμό"],
+["Abmelden","Sign out","Çıkış yap","Αποσύνδεση"],
+["Passwort ändern","Change password","Parolayı değiştir","Αλλαγή κωδικού"],
+["Konto löschen","Delete account","Hesabı sil","Διαγραφή λογαριασμού"],
+["Anmelden / Konto erstellen","Sign in / Create account","Giriş yap / Hesap oluştur","Σύνδεση / Δημιουργία λογαριασμού"],
+["Angemeldet als {0}","Signed in as {0}","{0} olarak giriş yapıldı","Συνδεδεμένος ως {0}"],
+["Kein Konto – Daten nur auf diesem Gerät oder über GitHub-Token.","No account – data only on this device or via GitHub token.","Hesap yok – veriler yalnızca bu cihazda veya GitHub belirteci ile.","Χωρίς λογαριασμό – τα δεδομένα μόνο σε αυτή τη συσκευή ή μέσω GitHub token."],
+["Name oder Passwort falsch","Wrong name or password","Ad veya parola yanlış","Λάθος όνομα ή κωδικός"],
+["Zu viele Versuche – bitte 5 Minuten warten","Too many attempts – please wait 5 minutes","Çok fazla deneme – lütfen 5 dakika bekleyin","Πάρα πολλές προσπάθειες – περιμένετε 5 λεπτά"],
+["Benutzername: 3–32 Zeichen (a–z, 0–9, . _ -)","Username: 3–32 characters (a–z, 0–9, . _ -)","Kullanıcı adı: 3–32 karakter (a–z, 0–9, . _ -)","Όνομα χρήστη: 3–32 χαρακτήρες (a–z, 0–9, . _ -)"],
+["Passwort: mindestens 8 Zeichen","Password: at least 8 characters","Parola: en az 8 karakter","Κωδικός: τουλάχιστον 8 χαρακτήρες"],
+["Dieser Benutzername ist schon vergeben","This username is already taken","Bu kullanıcı adı zaten alınmış","Αυτό το όνομα χρήστη είναι ήδη πιασμένο"],
+["Einladungscode falsch","Wrong invitation code","Davet kodu yanlış","Λάθος κωδικός πρόσκλησης"],
+["Sitzung abgelaufen – bitte neu anmelden","Session expired – please sign in again","Oturum doldu – lütfen yeniden giriş yapın","Η συνεδρία έληξε – συνδεθείτε ξανά"],
+["Passwörter stimmen nicht überein","Passwords do not match","Parolalar eşleşmiyor","Οι κωδικοί δεν ταιριάζουν"],
+["Server nicht erreichbar – Adresse prüfen (Konten brauchen die Netlify-Installation)","Server not reachable – check the address (accounts need the Netlify installation)","Sunucuya ulaşılamıyor – adresi kontrol edin (hesaplar için Netlify kurulumu gerekir)","Ο διακομιστής δεν είναι προσβάσιμος – ελέγξτε τη διεύθυνση (οι λογαριασμοί απαιτούν την εγκατάσταση Netlify)"],
+["Bitte Server-Adresse eintragen","Please enter the server address","Lütfen sunucu adresini girin","Εισαγάγετε τη διεύθυνση διακομιστή"],
+["Aktuelles Passwort:","Current password:","Mevcut parola:","Τρέχων κωδικός:"],
+["Neues Passwort (mind. 8 Zeichen):","New password (min. 8 characters):","Yeni parola (en az 8 karakter):","Νέος κωδικός (τουλάχιστον 8 χαρακτήρες):"],
+["Passwort geändert ✓","Password changed ✓","Parola değiştirildi ✓","Ο κωδικός άλλαξε ✓"],
+["Konto und alle Daten auf dem Server endgültig löschen?","Permanently delete the account and all data on the server?","Hesap ve sunucudaki tüm veriler kalıcı olarak silinsin mi?","Να διαγραφούν οριστικά ο λογαριασμός και όλα τα δεδομένα στον διακομιστή;"],
+["Passwort zur Bestätigung:","Password to confirm:","Onay için parola:","Κωδικός για επιβεβαίωση:"],
+["Zuerst anmelden oder GitHub-Token eintragen","Sign in first or enter a GitHub token","Önce giriş yapın veya GitHub belirteci girin","Συνδεθείτε πρώτα ή εισαγάγετε GitHub token"],
+["Hinweis: Aufgaben liegen unverschlüsselt auf dem Server; Passwörter bleiben mit deiner PIN verschlüsselt.","Note: tasks are stored unencrypted on the server; passwords stay encrypted with your PIN.","Not: Görevler sunucuda şifrelenmeden saklanır; parolalar PIN'inizle şifreli kalır.","Σημείωση: Οι εργασίες αποθηκεύονται στον διακομιστή χωρίς κρυπτογράφηση· οι κωδικοί παραμένουν κρυπτογραφημένοι με το PIN σας."],
 ];
 
 const LANGS={de:{loc:'de-DE',sr:'de-DE'},en:{loc:'en-GB',sr:'en-US'},tr:{loc:'tr-TR',sr:'tr-TR'},el:{loc:'el-GR',sr:'el-GR'}};
@@ -805,7 +882,7 @@ $('vGo').onclick=async()=>{
   if(!window.crypto||!crypto.subtle){err.textContent=T('Verschlüsselung nicht verfügbar (HTTPS nötig).');return}
   let local=LS.get('td.vault',null);
   if(!local){
-    if(cfg.token){await sync();local=LS.get('td.vault',null);if(local){vaultUI();$('vErr').textContent=T('Tresor von GitHub geladen – bitte mit deiner PIN entsperren.');return}}
+    if(cfg.token||acct){await sync();local=LS.get('td.vault',null);if(local){vaultUI();$('vErr').textContent=T('Tresor von GitHub geladen – bitte mit deiner PIN entsperren.');return}}
     if(pin.length<4){err.textContent=T('PIN zu kurz (min. 4 Zeichen).');return}
     if(pin!==$('vPin2').value){err.textContent=T('PINs stimmen nicht überein.');return}
     vaultSalt=b64(crypto.getRandomValues(new Uint8Array(16)));vaultKey=await deriveKey(pin,vaultSalt);vault=[];
@@ -893,7 +970,8 @@ async function findGist(){
   }
   return '';
 }
-async function sync(manual){
+function sync(manual){return acct?syncServer(manual):syncGist(manual)}
+async function syncGist(manual){
   if(!cfg.token){if(manual)toast(T('Bitte zuerst GitHub-Token eintragen'));return}
   if(syncing)return;syncing=true;setDot('busy',T('Synchronisiere …'));
   try{
@@ -936,24 +1014,152 @@ async function sync(manual){
     $('sStat').textContent=T('Fehler: ')+(e.status===401?T('Token ungültig/abgelaufen'):e.status===403?T('Keine Berechtigung (Token braucht „gist“)'):e.message);
   }finally{syncing=false}
 }
-function scheduleSync(){if(!cfg.token)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500)}
-function updStat(){$('sStat').textContent=cfg.token?(T('Verbunden')+(cfg.lastSync?T(' · zuletzt ')+new Date(cfg.lastSync).toLocaleString(LOC()):'')):T('Nicht verbunden – Daten liegen nur auf diesem Gerät.')}
+function scheduleSync(){if(!cfg.token&&!acct)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500)}
+function updStat(){updAcct();$('sStat').textContent=acct?(T('Angemeldet als {0}',acct.user)+(cfg.lastSync?T(' · zuletzt ')+new Date(cfg.lastSync).toLocaleString(LOC()):'')):cfg.token?(T('Verbunden')+(cfg.lastSync?T(' · zuletzt ')+new Date(cfg.lastSync).toLocaleString(LOC()):'')):T('Nicht verbunden – Daten liegen nur auf diesem Gerät.')}
 setInterval(()=>sync(),60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();check();wake()}});
 addEventListener('online',()=>sync());
+
+/* ---------- Konten (Server auf Netlify) ---------- */
+const isPages=()=>/github\.io$/.test(location.hostname)||location.protocol==='file:';
+const normBase=v=>(v||'').trim().replace(/\/+$/,'');
+async function rawApi(base,token,path,opt){
+  let r;
+  try{r=await fetch(base+'/api'+path,{...(opt||{}),headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})}})}
+  catch(e){const x=new Error('net');x.net=true;throw x}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const x=new Error((j&&j.error)||String(r.status));x.status=r.status;x.body=j;throw x}
+  return j;
+}
+const api=(path,opt)=>rawApi(acct?acct.api||'':'',acct&&acct.token,path,opt);
+function errMsg(e){
+  if(e.net)return T('Server nicht erreichbar – Adresse prüfen (Konten brauchen die Netlify-Installation)');
+  const m={credentials:'Name oder Passwort falsch',locked:'Zu viele Versuche – bitte 5 Minuten warten',name:'Benutzername: 3–32 Zeichen (a–z, 0–9, . _ -)',password:'Passwort: mindestens 8 Zeichen',exists:'Dieser Benutzername ist schon vergeben',code:'Einladungscode falsch',session:'Sitzung abgelaufen – bitte neu anmelden'};
+  return m[e.message]?T(m[e.message]):T('Fehler: ')+e.message;
+}
+function updAcct(){
+  $('accStat').textContent=acct?T('Angemeldet als {0}',acct.user):T('Kein Konto – Daten nur auf diesem Gerät oder über GitHub-Token.');
+  $('accIn').style.display=acct?'none':'';
+  $('accOut').style.display=acct?'':'none';
+  $('gistBox').style.display=acct?'none':'';
+}
+const canon=a=>JSON.stringify([...a].sort((x,y)=>x.id<y.id?-1:1));
+async function syncServer(manual){
+  if(!acct||syncing)return;
+  syncing=true;setDot('busy',T('Synchronisiere …'));
+  try{
+    let remote=await api('/data');
+    const mine=LS.get('td.sub',null);
+    if(mine&&LS.get('td.subReg',null)!==mine.endpoint){await api('/push',{method:'POST',body:JSON.stringify({sub:mine})});LS.set('td.subReg',mine.endpoint)}
+    let changedLocal=false;
+    for(let n=0;n<4;n++){
+      await vaultReconcile(remote.vault||null);
+      const merged=merge(items,remote.items||[]);
+      if(canon(merged)!==canon(items))changedLocal=true;
+      items=merged;persist();
+      const vault=LS.get('td.vault',null),reminders=reminderList(items);
+      const same=canon(merge(remote.items||[],[]))===canon(items)&&JSON.stringify(vault)===JSON.stringify(remote.vault||null)&&JSON.stringify(reminders)===JSON.stringify(remote.reminders||[]);
+      if(same)break;
+      try{await api('/data',{method:'PUT',body:JSON.stringify({baseRev:remote.rev,items,vault,reminders})});break}
+      catch(e){if(e.status===409&&e.body&&e.body.items){remote=e.body;continue}throw e}
+    }
+    cfg.lastSync=Date.now();LS.set('td.cfg',cfg);
+    setDot('ok',T('Synchronisiert {0}',new Date().toLocaleTimeString(LOC())));
+    if(changedLocal)render();
+    if(manual)toast(T('Synchronisiert ✓'));
+    updStat();check();
+  }catch(e){
+    setDot('err',T('Sync-Fehler {0}',e.status||e.message));
+    if(e.status===401){toast(T('Sitzung abgelaufen – bitte neu anmelden'));acct.token='';localStorage.setItem('td.acct',JSON.stringify(acct));openAuth('L');$('aUser').value=acct.user}
+    else if(manual)toast(errMsg(e));
+    $('sStat').textContent=errMsg(e);
+  }finally{syncing=false}
+}
+let authMode='L';
+function authTab(m){
+  authMode=m;
+  $('aRegBox').style.display=m==='R'?'':'none';
+  $('aGoL').style.display=m==='L'?'':'none';$('aGoR').style.display=m==='R'?'':'none';
+  $('aTabL').style.borderColor=m==='L'?'var(--green)':'';$('aTabR').style.borderColor=m==='R'?'var(--green)':'';
+  $('aPw').autocomplete=m==='R'?'new-password':'current-password';$('aErr').textContent='';
+}
+const srvBase=()=>normBase($('aSrv').value);
+async function probe(){
+  try{const j=await rawApi(srvBase(),null,'/ping');$('aCodeBox').style.display=j&&j.code?'':'none'}catch(e){}
+}
+function openAuth(m){
+  $('aSrv').value=cfg.api!=null?cfg.api:'';
+  if(isPages())$('aSrvBox').open=true;
+  $('mAuth').classList.add('on');$('mSet').classList.remove('on');
+  authTab(m||'L');applyLang();probe();
+}
+async function authGo(reg){
+  const user=$('aUser').value.trim().toLowerCase(),pw=$('aPw').value,base=srvBase();
+  $('aErr').textContent='';
+  if(isPages()&&!base){$('aErr').textContent=T('Bitte Server-Adresse eintragen');$('aSrvBox').open=true;return}
+  if(reg&&pw!==$('aPw2').value){$('aErr').textContent=T('Passwörter stimmen nicht überein');return}
+  try{
+    const body={user,password:pw};if(reg&&$('aCode').value)body.code=$('aCode').value.trim();
+    const r=await rawApi(base,null,reg?'/register':'/login',{method:'POST',body:JSON.stringify(body)});
+    if(reg){for(const k of ['td.items','td.vault']){const v=localStorage.getItem(K(k));if(v&&!PX)localStorage.setItem('u.'+r.user+'.'+k,v)}}
+    cfg.api=base;cfg.guest=false;LS.set('td.cfg',cfg);
+    localStorage.setItem('td.acct',JSON.stringify({user:r.user,token:r.token,api:base}));
+    location.reload();
+  }catch(e){$('aErr').textContent=errMsg(e)}
+}
+async function logout(){
+  try{await syncServer()}catch(e){}
+  try{await disablePushQuiet()}catch(e){}
+  const pre='u.'+acct.user+'.';
+  Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>localStorage.removeItem(k));
+  localStorage.removeItem('td.acct');
+  cfg.guest=true;LS.set('td.cfg',cfg);
+  location.reload();
+}
+async function disablePushQuiet(){
+  const m=LS.get('td.sub',null);if(!m)return;
+  try{await api('/push',{method:'DELETE',body:JSON.stringify({endpoint:m.endpoint})})}catch(e){}
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  LS.set('td.sub',null);
+}
+$('aTabL').onclick=()=>authTab('L');$('aTabR').onclick=()=>authTab('R');
+$('aGoL').onclick=()=>authGo(false);$('aGoR').onclick=()=>authGo(true);
+$('aSrv').onchange=probe;
+['aUser','aPw','aPw2','aCode'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')authGo(authMode==='R')}));
+$('aGuest').onclick=()=>{cfg.guest=true;LS.set('td.cfg',cfg);$('mAuth').classList.remove('on')};
+$('accIn').onclick=()=>openAuth('L');
+$('accOutBtn').onclick=()=>logout();
+$('accPw').onclick=async()=>{
+  const o=prompt(T('Aktuelles Passwort:'));if(!o)return;
+  const n=prompt(T('Neues Passwort (mind. 8 Zeichen):'));if(!n)return;
+  try{const r=await api('/password',{method:'POST',body:JSON.stringify({old:o,new:n})});acct.token=r.token;localStorage.setItem('td.acct',JSON.stringify(acct));toast(T('Passwort geändert ✓'))}
+  catch(e){toast(errMsg(e))}
+};
+$('accDel').onclick=async()=>{
+  if(!confirm(T('Konto und alle Daten auf dem Server endgültig löschen?')))return;
+  const pw=prompt(T('Passwort zur Bestätigung:'));if(!pw)return;
+  try{
+    await api('/account',{method:'DELETE',body:JSON.stringify({password:pw})});
+    const pre='u.'+acct.user+'.';Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>localStorage.removeItem(k));
+    localStorage.removeItem('td.acct');cfg.guest=true;LS.set('td.cfg',cfg);location.reload();
+  }catch(e){toast(errMsg(e))}
+};
 
 /* ---------- Push (Web-Push über Netlify-Funktion) ---------- */
 const PFILE='td-push.json';
 const PUSH_KEY='BBfdzZnv0Vje9gYplSbFS8tgndAUamfzw1an3ZOh9f98FJyNCzciwcGZYpySrCezWfz6Z6EEKj4V5KUrG3KyIA4';
 function urlB64(x){const p='='.repeat((4-x.length%4)%4);return Uint8Array.from(atob((x+p).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}
+function reminderList(list){
+  const now=Date.now();
+  return list.filter(i=>!i.deleted&&!i.done).map(i=>({id:i.id,title:i.title,at:dueAt(i)-(i.remind||0)*60000,body:(i.type==='event'?T('Termin'):T('Aufgabe'))+' · '+(i.time||T('heute'))}))
+    .filter(r=>r.at>now-15*60000&&r.at<now+90*864e5).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
+}
 function buildPush(remote,list){
   const drop=LS.get('td.subDrop',null),mine=LS.get('td.sub',null);
   let subs=((remote&&remote.subs)||[]).filter(s=>s.sub.endpoint!==drop);
   if(mine&&!subs.some(s=>s.sub.endpoint===mine.endpoint))subs.push({sub:mine,added:Date.now()});
   if(!subs.length&&!remote)return null;
-  const now=Date.now();
-  const reminders=list.filter(i=>!i.deleted&&!i.done).map(i=>({id:i.id,title:i.title,at:dueAt(i)-(i.remind||0)*60000,body:(i.type==='event'?T('Termin'):T('Aufgabe'))+' · '+(i.time||T('heute'))}))
-    .filter(r=>r.at>now-15*60000&&r.at<now+90*864e5).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
+  const reminders=reminderList(list);
   const out={version:1,subs,reminders};
   const norm=o=>JSON.stringify({s:(o&&o.subs||[]).map(x=>x.sub.endpoint).sort(),r:(o&&o.reminders)||[]});
   return norm(out)===norm(remote)?null:out;
@@ -965,7 +1171,7 @@ function updPush(){
 }
 async function enablePush(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast(T('Push hier nicht möglich (iPhone: App erst zum Home-Bildschirm hinzufügen)'));return}
-  if(!cfg.token){toast(T('Zuerst GitHub-Token eintragen'));return}
+  if(!cfg.token&&!acct){toast(T('Zuerst anmelden oder GitHub-Token eintragen'));return}
   try{
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){toast(T('Benachrichtigungen nicht erlaubt'));return}
@@ -976,11 +1182,13 @@ async function enablePush(){
 }
 async function disablePush(){
   try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){LS.set('td.subDrop',sub.endpoint);await sub.unsubscribe()}}catch(e){}
-  LS.set('td.sub',null);updPush();sync(true);
+  LS.set('td.sub',null);LS.set('td.subReg',null);updPush();
+  if(acct){try{await api('/push',{method:'DELETE',body:JSON.stringify({endpoint:LS.get('td.subDrop',null)})})}catch(e){}}
+  sync(true);
 }
 
 /* ---------- Einstellungen ---------- */
-$('bSet').onclick=()=>{$('sTok').value=cfg.token;$('sWake').checked=!!cfg.wake;updStat();$('mSet').classList.add('on')};
+$('bSet').onclick=()=>{updAcct();$('sTok').value=cfg.token;$('sWake').checked=!!cfg.wake;updStat();$('mSet').classList.add('on')};
 $('sClose').onclick=()=>$('mSet').classList.remove('on');
 $('sSave').onclick=()=>{const t=$('sTok').value.trim();if(t!==cfg.token){cfg.gistId=''}cfg.token=t;LS.set('td.cfg',cfg);updStat();sync(true)};
 $('sPush').onclick=()=>LS.get('td.sub',null)?disablePush():enablePush();
@@ -1008,7 +1216,8 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('hLang').value=lang;$('hLang').onchange=()=>setLang($('hLang').value);
 resetForm();render();updStat();updPush();wake();document.documentElement.lang=lang;applyLang();
-if(cfg.token)sync();
+if(cfg.token||acct)sync();
+if(!acct&&!cfg.guest&&!cfg.token&&!items.length)openAuth('L');
 setTimeout(check,800);
 window.__td={parseSpeech,setLang,T,items:()=>items,check,sync};
 })();
