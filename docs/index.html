@@ -82,6 +82,29 @@ label.s{display:block;font-size:12px;color:var(--mut);margin:0 0 4px 2px}
 .sw input{width:22px;height:22px;accent-color:var(--green)}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--green);color:#000;padding:10px 16px;border-radius:999px;font-weight:700;display:none;z-index:60;max-width:90vw}
 a{color:var(--green)}
+.hl{width:64px;height:44px;padding:0 4px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:700;cursor:pointer;text-align:center}
+#nav button{font-size:13px;padding:9px 4px}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-title{flex:1;text-align:center;font-weight:800;font-size:18px;text-transform:capitalize;cursor:pointer;position:relative}
+.cal-title input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:50%;top:100%}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-wd{font-size:11px;color:var(--mut);text-align:center;text-transform:uppercase;padding:2px 0}
+.cal-d{min-height:54px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:4px 2px;display:flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--txt);font-size:14px;overflow:hidden}
+.cal-d.other{opacity:.35}
+.cal-d.today{border-color:var(--green)}
+.cal-d.today .cal-n{background:var(--green);color:#000;border-radius:999px;min-width:24px;padding:0 5px;font-weight:800}
+.cal-d.sel{background:rgba(144,238,144,.2);border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.cal-n{line-height:22px;text-align:center}
+.cal-dots{display:flex;gap:3px;margin-top:auto;padding-bottom:3px;flex-wrap:wrap;justify-content:center}
+.cd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green)}
+.cd.e{background:var(--event)} .cd.dn{opacity:.35}
+.cal-evs{display:none;width:100%}
+.cal-ev{font-size:11px;text-align:left;padding:1px 4px;margin-top:2px;border-left:3px solid var(--green);background:rgba(144,238,144,.12);border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev.event{border-left-color:var(--event);background:rgba(255,179,0,.12)}
+.cal-ev.dn{opacity:.45;text-decoration:line-through}
+.cal-more{font-size:11px;color:var(--mut);text-align:left;padding-left:4px}
+.cal-leg{display:flex;gap:8px;font-size:12px;color:var(--mut);margin-top:10px;justify-content:center;align-items:center}
+@media(min-width:600px){.cal-d{min-height:96px;align-items:stretch;text-align:left}.cal-n{align-self:flex-start}.cal-dots{display:none}.cal-evs{display:block}}
 </style>
 </head>
 <body>
@@ -103,23 +126,25 @@ a{color:var(--green)}
 </svg>
 
     <div class="t"><b>TD by Danis</b><span id="sub">Aufgaben &amp; Termine</span></div>
-    <span class="dot" id="dot" title="Sync-Status"></span>
+    <span class="dot" id="dot" data-dyn title="Sync-Status"></span>
+    <select id="hLang" class="hl" aria-label="Sprache" title="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="tr">TR</option><option value="el">EL</option></select>
     <button class="ic" id="bSet" aria-label="Einstellungen">⚙</button>
   </header>
 
   <div class="tabs" id="nav" style="margin-top:0">
-    <button data-v="tasks" class="on">📋 Aufgaben &amp; Termine</button>
+    <button data-v="tasks" class="on">📋 Übersicht</button>
+    <button data-v="cal">📅 Kalender</button>
     <button data-v="vault">🔐 Passwörter</button>
   </div>
 
 <div id="viewVault" style="display:none">
   <div class="card" id="vLock">
-    <h2 id="vLockH">Tresor</h2>
-    <p class="hint" id="vLockT"></p>
+    <h2 id="vLockH" data-dyn>Tresor</h2>
+    <p class="hint" id="vLockT" data-dyn></p>
     <input type="password" inputmode="numeric" id="vPin" placeholder="PIN" autocomplete="off">
     <input type="password" inputmode="numeric" id="vPin2" placeholder="PIN wiederholen" autocomplete="off" style="margin-top:8px;display:none">
-    <button class="btn" id="vGo" style="margin-top:10px">Entsperren</button>
-    <p class="hint" id="vErr" style="color:var(--red)"></p>
+    <button class="btn" id="vGo" data-dyn style="margin-top:10px">Entsperren</button>
+    <p class="hint" id="vErr" data-dyn style="color:var(--red)"></p>
   </div>
   <div id="vOpen" style="display:none">
     <div class="card">
@@ -130,7 +155,7 @@ a{color:var(--green)}
       </div>
     </div>
     <div class="card">
-      <h2 id="vFormH">Neuer Eintrag</h2>
+      <h2 id="vFormH" data-dyn>Neuer Eintrag</h2>
       <div class="row"><input type="text" id="vName" placeholder="Bezeichnung (z. B. Webseite, Dienst)" autocomplete="off"></div>
       <div class="row"><input type="text" id="vUser" placeholder="Benutzer" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="row">
@@ -144,14 +169,32 @@ a{color:var(--green)}
   </div>
 </div>
 
+<div id="viewCal" style="display:none">
+  <div class="card">
+    <div class="cal-head">
+      <button class="ic" id="calPrev" aria-label="Zurück">‹</button>
+      <div class="cal-title"><span id="calTitle"></span><input type="month" id="cMonth" aria-label="Monat wählen"></div>
+      <button class="ic" id="calNext" aria-label="Weiter">›</button>
+      <button class="btn sec" id="calToday" style="width:auto;padding:0 12px;height:44px">Heute</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-leg"><span class="cd"></span><span>Aufgabe</span><span class="cd e"></span><span>Termin</span></div>
+  </div>
+  <div class="card">
+    <h2 id="calDayH" data-dyn></h2>
+    <div id="calDay"></div>
+    <button class="btn" id="calAdd" style="margin-top:8px">➕ Neuer Eintrag für diesen Tag</button>
+  </div>
+</div>
+
 <div id="viewTasks">
   <div class="card" id="todayCard">
-    <h2 id="todayH">Heute</h2>
+    <h2 id="todayH" data-dyn>Heute</h2>
     <div id="todayList"></div>
   </div>
 
   <div class="card">
-    <h2 id="formH">Neu eintragen</h2>
+    <h2 id="formH" data-dyn>Neu eintragen</h2>
     <div class="seg">
       <button class="task on" id="tTask">✔ Aufgabe</button>
       <button class="event" id="tEvent">📅 Termin</button>
@@ -173,9 +216,9 @@ a{color:var(--green)}
         </select></div>
     </div>
     <div class="row"><textarea id="fNote" rows="2" placeholder="Notiz (optional)"></textarea></div>
-    <button class="btn" id="bAdd">Hinzufügen</button>
+    <button class="btn" id="bAdd" data-dyn>Hinzufügen</button>
     <button class="btn sec" id="bCancel" style="display:none;margin-top:8px">Abbrechen</button>
-    <p class="hint" id="voiceHint">Tipp: Sag z. B. „Termin Zahnarzt morgen um 15 Uhr 30“ – Datum und Uhrzeit werden erkannt.</p>
+    <p class="hint" id="voiceHint" data-dyn>Tipp: Sag z. B. „Termin Zahnarzt morgen um 15 Uhr 30“ – Datum und Uhrzeit werden erkannt.</p>
   </div>
 
   <div class="tabs">
@@ -199,13 +242,13 @@ a{color:var(--green)}
   <h3>Einstellungen</h3>
   <label class="s">GitHub-Token (für Sync zwischen Geräten)</label>
   <input type="password" id="sTok" placeholder="ghp_… oder github_pat_…" autocomplete="off">
-  <p class="hint">Token auf github.com erstellen (Settings → Developer settings → Personal access tokens): Klassisch mit Berechtigung <b>gist</b>. Die Daten liegen in einem geheimen Gist „TD by Danis – Daten“. Auf jedem Gerät denselben Token eintragen.</p>
+  <p class="hint" id="sHint" data-dyn></p>
   <button class="btn" id="sSave">Speichern &amp; synchronisieren</button>
-  <p class="hint" id="sStat"></p>
+  <p class="hint" id="sStat" data-dyn></p>
   <div class="sw"><span>Bildschirm wach halten (damit Erinnerungen sicher kommen)</span><input type="checkbox" id="sWake"></div>
   <button class="btn sec" id="sNotif">🔔 Benachrichtigungen erlauben</button>
-  <button class="btn sec" id="sPush" style="margin-bottom:0">📲 Push-Erinnerungen aktivieren</button>
-  <p class="hint" id="sPushStat" style="margin-top:4px"></p>
+  <button class="btn sec" id="sPush" data-dyn style="margin-bottom:0">📲 Push-Erinnerungen aktivieren</button>
+  <p class="hint" id="sPushStat" data-dyn style="margin-top:4px"></p>
   <button class="btn sec" id="sSound" style="margin-top:8px">🔊 Ton testen</button>
   <div class="row" style="margin-top:8px">
     <button class="btn sec" id="sExp">Backup ↓</button>
@@ -229,6 +272,182 @@ let cfg=LS.get('td.cfg',{token:'',gistId:'',wake:false,lastSync:0});
 let fired=LS.get('td.fired',{});
 let snooze=LS.get('td.snooze',{});
 let filter='all', type='task', editId=null, remTouched=false;
+/* ---------- Sprachen (DE · EN · TR · EL) ---------- */
+const DICT=[
+["Aufgaben & Termine","Tasks & appointments","Görevler ve randevular","Εργασίες & ραντεβού"],
+["📋 Übersicht","📋 Overview","📋 Genel","📋 Επισκόπηση"],
+["📅 Kalender","📅 Calendar","📅 Takvim","📅 Ημερολόγιο"],
+["🔐 Passwörter","🔐 Passwords","🔐 Şifreler","🔐 Κωδικοί"],
+["PIN wiederholen","Repeat PIN","PIN'i tekrarla","Επανάληψη PIN"],
+["Entsperren","Unlock","Kilidi aç","Ξεκλείδωμα"],
+["🔎 Suchen (Bezeichnung oder Benutzer)","🔎 Search (title or user)","🔎 Ara (başlık veya kullanıcı)","🔎 Αναζήτηση (τίτλος ή χρήστης)"],
+["🔒 Sperren","🔒 Lock","🔒 Kilitle","🔒 Κλείδωμα"],
+["PIN ändern","Change PIN","PIN'i değiştir","Αλλαγή PIN"],
+["Neuer Eintrag","New entry","Yeni kayıt","Νέα καταχώριση"],
+["Bezeichnung (z. B. Webseite, Dienst)","Title (e.g. website, service)","Başlık (ör. web sitesi, hizmet)","Τίτλος (π.χ. ιστότοπος, υπηρεσία)"],
+["Benutzer","User","Kullanıcı","Χρήστης"],
+["Passwort","Password","Şifre","Κωδικός"],
+["Anzeigen","Show","Göster","Εμφάνιση"],
+["Speichern","Save","Kaydet","Αποθήκευση"],
+["Abbrechen","Cancel","İptal","Ακύρωση"],
+["Heute","Today","Bugün","Σήμερα"],
+["Morgen","Tomorrow","Yarın","Αύριο"],
+["Neu eintragen","Add new","Yeni ekle","Νέα καταχώριση"],
+["✔ Aufgabe","✔ Task","✔ Görev","✔ Εργασία"],
+["📅 Termin","📅 Appointment","📅 Randevu","📅 Ραντεβού"],
+["Per Eingabe oder Sprache …","Type or speak …","Yaz veya konuş …","Πληκτρολόγηση ή φωνή …"],
+["Spracheingabe","Voice input","Sesli giriş","Φωνητική εισαγωγή"],
+["Datum","Date","Tarih","Ημερομηνία"],
+["Uhrzeit","Time","Saat","Ώρα"],
+["Erinnerung","Reminder","Hatırlatma","Υπενθύμιση"],
+["Zur Uhrzeit","At the time","Saatinde","Την ώρα"],
+["5 Min. vorher","5 min before","5 dk önce","5 λεπτά πριν"],
+["10 Min. vorher","10 min before","10 dk önce","10 λεπτά πριν"],
+["15 Min. vorher","15 min before","15 dk önce","15 λεπτά πριν"],
+["30 Min. vorher","30 min before","30 dk önce","30 λεπτά πριν"],
+["1 Std. vorher","1 h before","1 saat önce","1 ώρα πριν"],
+["1 Tag vorher","1 day before","1 gün önce","1 ημέρα πριν"],
+["{0} Min. vorher","{0} min before","{0} dk önce","{0} λεπτά πριν"],
+["Notiz (optional)","Note (optional)","Not (isteğe bağlı)","Σημείωση (προαιρετικά)"],
+["Hinzufügen","Add","Ekle","Προσθήκη"],
+["Tipp: Sag z. B. „Termin Zahnarzt morgen um 15 Uhr 30“ – Datum und Uhrzeit werden erkannt.","Tip: say e.g. “Appointment dentist tomorrow at 3:30 pm” – date and time are recognised.","İpucu: Başlığı konuşun veya yazın, tarih ve saati alanlardan seçin.","Συμβουλή: Πείτε ή γράψτε τον τίτλο και επιλέξτε ημερομηνία και ώρα από τα πεδία."],
+["Alle","All","Tümü","Όλα"],
+["Aufgaben","Tasks","Görevler","Εργασίες"],
+["Termine","Appointments","Randevular","Ραντεβού"],
+["Aufgabe","Task","Görev","Εργασία"],
+["Termin","Appointment","Randevu","Ραντεβού"],
+["⏰ Erinnerung","⏰ Reminder","⏰ Hatırlatma","⏰ Υπενθύμιση"],
+["Schließen","Close","Kapat","Κλείσιμο"],
+["Einstellungen","Settings","Ayarlar","Ρυθμίσεις"],
+["GitHub-Token (für Sync zwischen Geräten)","GitHub token (for syncing between devices)","GitHub belirteci (cihazlar arası eşitleme için)","Διακριτικό GitHub (για συγχρονισμό συσκευών)"],
+["Token auf github.com erstellen (Settings → Developer settings → Personal access tokens): Klassisch mit Berechtigung <b>gist</b>. Die Daten liegen in einem geheimen Gist „TD by Danis – Daten“. Auf jedem Gerät denselben Token eintragen.","Create a token on github.com (Settings → Developer settings → Personal access tokens): classic, with the <b>gist</b> permission. Your data is stored in a secret gist “TD by Danis – Daten”. Use the same token on every device.","github.com üzerinde bir belirteç oluşturun (Settings → Developer settings → Personal access tokens): klasik, <b>gist</b> izniyle. Veriler “TD by Danis – Daten” adlı gizli bir gist'te saklanır. Her cihazda aynı belirteci kullanın.","Δημιουργήστε διακριτικό στο github.com (Settings → Developer settings → Personal access tokens): κλασικό, με δικαίωμα <b>gist</b>. Τα δεδομένα αποθηκεύονται σε ιδιωτικό gist «TD by Danis – Daten». Χρησιμοποιήστε το ίδιο διακριτικό σε κάθε συσκευή."],
+["Speichern & synchronisieren","Save & sync","Kaydet ve eşitle","Αποθήκευση & συγχρονισμός"],
+["Bildschirm wach halten (damit Erinnerungen sicher kommen)","Keep screen awake (so reminders arrive reliably)","Ekranı açık tut (hatırlatmaların kesin gelmesi için)","Να μένει ενεργή η οθόνη (για αξιόπιστες υπενθυμίσεις)"],
+["🔔 Benachrichtigungen erlauben","🔔 Allow notifications","🔔 Bildirimlere izin ver","🔔 Επιτρέπονται οι ειδοποιήσεις"],
+["📲 Push-Erinnerungen aktivieren","📲 Enable push reminders","📲 Push hatırlatmalarını etkinleştir","📲 Ενεργοποίηση push υπενθυμίσεων"],
+["📲 Push deaktivieren","📲 Disable push","📲 Push'u devre dışı bırak","📲 Απενεργοποίηση push"],
+["🔊 Ton testen","🔊 Test sound","🔊 Sesi dene","🔊 Δοκιμή ήχου"],
+["Backup ↓","Backup ↓","Yedek ↓","Αντίγραφο ↓"],
+["Backup ↑","Backup ↑","Yedek ↑","Αντίγραφο ↑"],
+["Sync-Status","Sync status","Eşitleme durumu","Κατάσταση συγχρονισμού"],
+["Sprache","Language","Dil","Γλώσσα"],
+["Zurück","Back","Geri","Πίσω"],
+["Weiter","Next","İleri","Επόμενο"],
+["Monat wählen","Choose month","Ay seç","Επιλογή μήνα"],
+["➕ Neuer Eintrag für diesen Tag","➕ New entry for this day","➕ Bu gün için yeni kayıt","➕ Νέα καταχώριση για αυτή την ημέρα"],
+["Keine Einträge an diesem Tag.","No entries on this day.","Bu günde kayıt yok.","Καμία καταχώριση αυτή την ημέρα."],
+["ganztägig","all day","tüm gün","ολοήμερο"],
+["heute","today","bugün","σήμερα"],
+["Erledigt","Done","Tamamlandı","Ολοκληρώθηκε"],
+["Löschen","Delete","Sil","Διαγραφή"],
+["„{0}“ löschen?","Delete “{0}”?","“{0}” silinsin mi?","Διαγραφή «{0}»;"],
+["Heute nichts geplant.","Nothing planned today.","Bugün için plan yok.","Τίποτα προγραμματισμένο σήμερα."],
+["Keine weiteren Einträge.","No further entries.","Başka kayıt yok.","Καμία άλλη καταχώριση."],
+["überfällig","overdue","gecikmiş","εκπρόθεσμο"],
+["Bearbeiten","Edit","Düzenle","Επεξεργασία"],
+["Bitte einen Titel eingeben","Please enter a title","Lütfen bir başlık girin","Παρακαλώ εισάγετε τίτλο"],
+["Gespeichert","Saved","Kaydedildi","Αποθηκεύτηκε"],
+["Termin eingetragen","Appointment added","Randevu eklendi","Το ραντεβού προστέθηκε"],
+["Aufgabe eingetragen","Task added","Görev eklendi","Η εργασία προστέθηκε"],
+["Spracheingabe wird in diesem Browser nicht unterstützt (Chrome/Edge/Safari nutzen).","Voice input is not supported in this browser (use Chrome/Edge/Safari).","Bu tarayıcıda sesli giriş desteklenmiyor (Chrome/Edge/Safari kullanın).","Η φωνητική εισαγωγή δεν υποστηρίζεται σε αυτό το πρόγραμμα περιήγησης (χρησιμοποιήστε Chrome/Edge/Safari)."],
+["Spracheingabe nicht verfügbar","Voice input unavailable","Sesli giriş kullanılamıyor","Η φωνητική εισαγωγή δεν είναι διαθέσιμη"],
+["Mikrofon nicht erlaubt","Microphone not allowed","Mikrofona izin verilmedi","Δεν επιτρέπεται το μικρόφωνο"],
+["Sprachfehler: {0}","Voice error: {0}","Ses hatası: {0}","Σφάλμα φωνής: {0}"],
+["Erkannt – prüfen und „Hinzufügen“","Recognised – check and press “Add”","Algılandı – kontrol edip “Ekle”ye basın","Αναγνωρίστηκε – ελέγξτε και πατήστε «Προσθήκη»"],
+["✓ Erledigt","✓ Done","✓ Tamam","✓ Ολοκληρώθηκε"],
+["+10 Min.","+10 min","+10 dk","+10 λεπτά"],
+["OK","OK","Tamam","OK"],
+["🔐 Tresor gesperrt","🔐 Vault locked","🔐 Kasa kilitli","🔐 Θησαυροφυλάκιο κλειδωμένο"],
+["🔐 Tresor einrichten","🔐 Set up vault","🔐 Kasayı kur","🔐 Ρύθμιση θησαυροφυλακίου"],
+["PIN eingeben, um deine Passwörter zu öffnen.","Enter your PIN to open your passwords.","Şifrelerinizi açmak için PIN'inizi girin.","Εισάγετε το PIN για να ανοίξετε τους κωδικούς σας."],
+["Lege eine PIN fest (mindestens 4 Zeichen, besser 6+). Ohne PIN können die Daten nicht gelesen werden – es gibt keine Wiederherstellung.","Choose a PIN (at least 4 characters, 6+ is better). Without the PIN the data cannot be read – there is no recovery.","Bir PIN belirleyin (en az 4 karakter, 6+ daha iyi). PIN olmadan veriler okunamaz – kurtarma yoktur.","Ορίστε ένα PIN (τουλάχιστον 4 χαρακτήρες, καλύτερα 6+). Χωρίς το PIN τα δεδομένα δεν διαβάζονται – δεν υπάρχει ανάκτηση."],
+["PIN festlegen","Set PIN","PIN belirle","Ορισμός PIN"],
+["Verschlüsselung nicht verfügbar (HTTPS nötig).","Encryption unavailable (HTTPS required).","Şifreleme kullanılamıyor (HTTPS gerekli).","Η κρυπτογράφηση δεν είναι διαθέσιμη (απαιτείται HTTPS)."],
+["Tresor von GitHub geladen – bitte mit deiner PIN entsperren.","Vault loaded from GitHub – please unlock with your PIN.","Kasa GitHub'dan yüklendi – lütfen PIN'inizle açın.","Το θησαυροφυλάκιο φορτώθηκε από το GitHub – ξεκλειδώστε με το PIN σας."],
+["PIN zu kurz (min. 4 Zeichen).","PIN too short (min. 4 characters).","PIN çok kısa (en az 4 karakter).","Το PIN είναι πολύ σύντομο (min. 4 χαρακτήρες)."],
+["PINs stimmen nicht überein.","PINs do not match.","PIN'ler eşleşmiyor.","Τα PIN δεν ταιριάζουν."],
+["Tresor eingerichtet ✓","Vault set up ✓","Kasa kuruldu ✓","Το θησαυροφυλάκιο ρυθμίστηκε ✓"],
+["Zu viele Versuche – bitte kurz warten.","Too many attempts – please wait a moment.","Çok fazla deneme – lütfen biraz bekleyin.","Πάρα πολλές προσπάθειες – περιμένετε λίγο."],
+["5 Fehlversuche – 30 Sekunden Sperre.","5 failed attempts – locked for 30 seconds.","5 hatalı deneme – 30 saniye kilit.","5 αποτυχημένες προσπάθειες – κλείδωμα 30 δευτερολέπτων."],
+["Falsche PIN.","Wrong PIN.","Yanlış PIN.","Λάθος PIN."],
+["Neue PIN (min. 4 Zeichen):","New PIN (min. 4 characters):","Yeni PIN (en az 4 karakter):","Νέο PIN (min. 4 χαρακτήρες):"],
+["PIN zu kurz","PIN too short","PIN çok kısa","Το PIN είναι πολύ σύντομο"],
+["Neue PIN wiederholen:","Repeat new PIN:","Yeni PIN'i tekrarlayın:","Επαναλάβετε το νέο PIN:"],
+["PINs stimmen nicht überein","PINs do not match","PIN'ler eşleşmiyor","Τα PIN δεν ταιριάζουν"],
+["PIN geändert ✓ (auf anderen Geräten neue PIN verwenden)","PIN changed ✓ (use the new PIN on other devices)","PIN değişti ✓ (diğer cihazlarda yeni PIN'i kullanın)","Το PIN άλλαξε ✓ (χρησιμοποιήστε το νέο PIN στις άλλες συσκευές)"],
+["Bitte Benutzer und Passwort eingeben","Please enter user and password","Lütfen kullanıcı ve şifre girin","Εισάγετε χρήστη και κωδικό"],
+["Gespeichert ✓","Saved ✓","Kaydedildi ✓","Αποθηκεύτηκε ✓"],
+["{0} kopiert (Zwischenablage wird in 30 s geleert)","{0} copied (clipboard is cleared in 30 s)","{0} kopyalandı (pano 30 sn içinde temizlenir)","{0} αντιγράφηκε (το πρόχειρο καθαρίζει σε 30 δευτ.)"],
+["Kopieren nicht möglich","Copy not possible","Kopyalama yapılamadı","Δεν είναι δυνατή η αντιγραφή"],
+["Nichts gefunden.","Nothing found.","Sonuç bulunamadı.","Δεν βρέθηκε τίποτα."],
+["Noch keine Passwörter gespeichert.","No passwords saved yet.","Henüz kayıtlı şifre yok.","Δεν υπάρχουν αποθηκευμένοι κωδικοί."],
+["(ohne Bezeichnung)","(untitled)","(başlıksız)","(χωρίς τίτλο)"],
+["Benutzer kopieren","Copy user","Kullanıcıyı kopyala","Αντιγραφή χρήστη"],
+["Passwort kopieren","Copy password","Şifreyi kopyala","Αντιγραφή κωδικού"],
+["Eintrag „{0}“ löschen?","Delete entry “{0}”?","“{0}” kaydı silinsin mi?","Διαγραφή καταχώρισης «{0}»;"],
+["Bitte zuerst GitHub-Token eintragen","Please enter a GitHub token first","Lütfen önce GitHub belirtecini girin","Εισάγετε πρώτα διακριτικό GitHub"],
+["Synchronisiere …","Syncing …","Eşitleniyor …","Συγχρονισμός …"],
+["Synchronisiert {0}","Synced {0}","Eşitlendi {0}","Συγχρονίστηκε {0}"],
+["Synchronisiert ✓","Synced ✓","Eşitlendi ✓","Συγχρονίστηκε ✓"],
+["Token ungültig","Invalid token","Geçersiz belirteç","Μη έγκυρο διακριτικό"],
+["Sync-Fehler: {0}","Sync error: {0}","Eşitleme hatası: {0}","Σφάλμα συγχρονισμού: {0}"],
+["Sync-Fehler {0}","Sync error {0}","Eşitleme hatası {0}","Σφάλμα συγχρονισμού {0}"],
+["Fehler: ","Error: ","Hata: ","Σφάλμα: "],
+["Token ungültig/abgelaufen","Token invalid/expired","Belirteç geçersiz/süresi dolmuş","Μη έγκυρο/ληγμένο διακριτικό"],
+["Keine Berechtigung (Token braucht „gist“)","No permission (token needs “gist”)","İzin yok (belirteç “gist” gerektirir)","Χωρίς δικαίωμα (το διακριτικό χρειάζεται «gist»)"],
+["Verbunden","Connected","Bağlandı","Συνδέθηκε"],
+[" · zuletzt "," · last "," · son "," · τελευταία "],
+["Nicht verbunden – Daten liegen nur auf diesem Gerät.","Not connected – data is only on this device.","Bağlı değil – veriler yalnızca bu cihazda.","Δεν υπάρχει σύνδεση – τα δεδομένα είναι μόνο σε αυτή τη συσκευή."],
+["Push aktiv auf diesem Gerät – Erinnerungen kommen auch bei geschlossener App.","Push is active on this device – reminders arrive even when the app is closed.","Bu cihazda push etkin – uygulama kapalıyken de hatırlatma gelir.","Το push είναι ενεργό σε αυτή τη συσκευή – οι υπενθυμίσεις έρχονται και με κλειστή εφαρμογή."],
+["Push ist auf diesem Gerät aus.","Push is off on this device.","Bu cihazda push kapalı.","Το push είναι απενεργοποιημένο σε αυτή τη συσκευή."],
+["Push hier nicht möglich (iPhone: App erst zum Home-Bildschirm hinzufügen)","Push not possible here (iPhone: add the app to the home screen first)","Burada push mümkün değil (iPhone: önce uygulamayı ana ekrana ekleyin)","Το push δεν είναι δυνατό εδώ (iPhone: προσθέστε πρώτα την εφαρμογή στην αρχική οθόνη)"],
+["Zuerst GitHub-Token eintragen","Enter a GitHub token first","Önce GitHub belirtecini girin","Εισάγετε πρώτα διακριτικό GitHub"],
+["Benachrichtigungen nicht erlaubt","Notifications not allowed","Bildirimlere izin verilmedi","Οι ειδοποιήσεις δεν επιτρέπονται"],
+["Push aktiviert ✓","Push enabled ✓","Push etkinleştirildi ✓","Το push ενεργοποιήθηκε ✓"],
+["Push-Fehler: {0}","Push error: {0}","Push hatası: {0}","Σφάλμα push: {0}"],
+["Nicht unterstützt","Not supported","Desteklenmiyor","Δεν υποστηρίζεται"],
+["Benachrichtigungen aktiv ✓","Notifications active ✓","Bildirimler etkin ✓","Οι ειδοποιήσεις είναι ενεργές ✓"],
+["Nicht erlaubt","Not allowed","İzin verilmedi","Δεν επιτρέπεται"],
+["Backup eingespielt ✓","Backup restored ✓","Yedek yüklendi ✓","Το αντίγραφο ασφαλείας φορτώθηκε ✓"],
+["Datei ungültig","Invalid file","Geçersiz dosya","Μη έγκυρο αρχείο"]
+];
+
+const LANGS={de:{loc:'de-DE',sr:'de-DE'},en:{loc:'en-GB',sr:'en-US'},tr:{loc:'tr-TR',sr:'tr-TR'},el:{loc:'el-GR',sr:'el-GR'}};
+const TR={en:{},tr:{},el:{}};
+DICT.forEach(r=>{TR.en[r[0]]=r[1];TR.tr[r[0]]=r[2];TR.el[r[0]]=r[3]});
+let lang=cfg.lang||((navigator.language||'de').slice(0,2));if(!LANGS[lang])lang='de';
+const LOC=()=>LANGS[lang].loc;
+function T(s,...a){let r=(lang!=='de'&&TR[lang]&&TR[lang][s])||s;a.forEach((v,i)=>{r=r.split('{'+i+'}').join(v)});return r}
+const remLabel=n=>n===60?T('1 Std. vorher'):n===1440?T('1 Tag vorher'):T('{0} Min. vorher',n);
+const HINT='Token auf github.com erstellen (Settings → Developer settings → Personal access tokens): Klassisch mit Berechtigung <b>gist</b>. Die Daten liegen in einem geheimen Gist „TD by Danis – Daten“. Auf jedem Gerät denselben Token eintragen.';
+const VOICEHINT='Tipp: Sag z. B. „Termin Zahnarzt morgen um 15 Uhr 30“ – Datum und Uhrzeit werden erkannt.';
+const NOSR='Spracheingabe wird in diesem Browser nicht unterstützt (Chrome/Edge/Safari nutzen).';
+const ORIG=new WeakMap(),ORIGA=new WeakMap();
+function scanLang(){
+  const skip='script,style,svg,[data-dyn],#list,#todayList,#vList,#remList,#calGrid,#calDay,#toast';
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const p=n.parentElement;if(!p||p.closest(skip)||!n.nodeValue.trim())return;
+    let o=ORIG.get(n);if(o==null){o=n.nodeValue.trim();ORIG.set(n,o)}
+    n.nodeValue=n.nodeValue.match(/^\s*/)[0]+T(o)+n.nodeValue.match(/\s*$/)[0];
+  });
+  document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>{
+    if(el.closest('svg,[data-dyn]'))return;
+    let o=ORIGA.get(el);if(!o){o={};ORIGA.set(el,o)}
+    ['placeholder','aria-label','title'].forEach(a=>{if(!el.hasAttribute(a))return;if(o[a]==null)o[a]=el.getAttribute(a);el.setAttribute(a,T(o[a]))});
+  });
+}
+function refreshDyn(){
+  $('sHint').innerHTML=T(HINT);
+  $('voiceHint').textContent=T(SR?VOICEHINT:NOSR);
+  $('formH').textContent=editId?T('Bearbeiten'):T('Neu eintragen');
+  $('bAdd').textContent=editId?T('Speichern'):T('Hinzufügen');
+  $('vFormH').textContent=vEditId?T('Bearbeiten'):T('Neuer Eintrag');
+  render();vaultUI();updStat();updPush();
+}
+function applyLang(){scanLang();refreshDyn()}
+function setLang(l){if(!LANGS[l])return;lang=l;cfg.lang=l;LS.set('td.cfg',cfg);document.documentElement.lang=l;$('hLang').value=l;applyLang()}
+
 
 /* ---------- Hilfen ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -240,8 +459,8 @@ function dueAt(it){const[y,m,d]=it.date.split('-').map(Number);const[h,mi]=(it.t
 function dayLabel(s){
   const t=today(), tm=ymd(new Date(Date.now()+864e5));
   const [y,m,d]=s.split('-').map(Number);
-  const l=new Date(y,m-1,d).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  return s===t?'Heute · '+l:s===tm?'Morgen · '+l:l;
+  const l=new Date(y,m-1,d).toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  return s===t?T('Heute')+' · '+l:s===tm?T('Morgen')+' · '+l:l;
 }
 function persist(){LS.set('td.items',items)}
 function touch(it){it.updatedAt=Date.now()}
@@ -250,28 +469,28 @@ function touch(it){it.updatedAt=Date.now()}
 function itemEl(it){
   const el=document.createElement('div');
   el.className='item '+it.type+(it.done?' done':'');
-  const chk=document.createElement('button');chk.className='chk';chk.textContent=it.done?'✓':'';chk.setAttribute('aria-label','Erledigt');
+  const chk=document.createElement('button');chk.className='chk';chk.textContent=it.done?'✓':'';chk.setAttribute('aria-label',T('Erledigt'));
   chk.onclick=()=>{it.done=!it.done;touch(it);persist();render();scheduleSync()};
   const bd=document.createElement('div');bd.className='bd';
   const tt=document.createElement('div');tt.className='tt';tt.textContent=it.title;
   const mt=document.createElement('div');mt.className='mt';
-  const chip=document.createElement('span');chip.className='chip';chip.textContent=it.time||'ganztägig';
+  const chip=document.createElement('span');chip.className='chip';chip.textContent=it.time||T('ganztägig');
   mt.appendChild(chip);
-  mt.appendChild(document.createTextNode((it.type==='event'?'Termin':'Aufgabe')+(it.remind?' · ⏰ '+it.remind+' Min. vorher':'')+(it.note?' · '+it.note:'')));
+  mt.appendChild(document.createTextNode((it.type==='event'?T('Termin'):T('Aufgabe'))+(it.remind?' · ⏰ '+remLabel(it.remind):'')+(it.note?' · '+it.note:'')));
   bd.append(tt,mt);bd.onclick=()=>startEdit(it);
-  const x=document.createElement('button');x.className='x';x.textContent='🗑';x.setAttribute('aria-label','Löschen');
-  x.onclick=()=>{if(confirm('„'+it.title+'“ löschen?')){it.deleted=true;touch(it);persist();render();scheduleSync()}};
+  const x=document.createElement('button');x.className='x';x.textContent='🗑';x.setAttribute('aria-label',T('Löschen'));
+  x.onclick=()=>{if(confirm(T('„{0}“ löschen?',it.title))){it.deleted=true;touch(it);persist();render();scheduleSync()}};
   el.append(chk,bd,x);return el;
 }
 function sortFn(a,b){return dueAt(a)-dueAt(b)}
-function render(){
+function renderMain(){
   const live=items.filter(i=>!i.deleted);
   const t=today();
   // Heute
   const td=live.filter(i=>i.date===t&&(filter==='all'||i.type===filter)).sort((a,b)=>(a.done-b.done)||sortFn(a,b));
-  $('todayH').textContent='Heute · '+new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  $('todayH').textContent=T('Heute')+' · '+new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
   const tl=$('todayList');tl.innerHTML='';
-  if(!td.length){const e=document.createElement('div');e.className='empty';e.textContent='Heute nichts geplant.';tl.appendChild(e)}
+  if(!td.length){const e=document.createElement('div');e.className='empty';e.textContent=T('Heute nichts geplant.');tl.appendChild(e)}
   td.forEach(i=>tl.appendChild(itemEl(i)));
   // Liste
   const list=$('list');list.innerHTML='';
@@ -279,12 +498,12 @@ function render(){
   const rest=live.filter(i=>i.date!==t&&(filter==='all'||i.type===filter));
   const groups={};rest.forEach(i=>(groups[i.date]=groups[i.date]||[]).push(i));
   const days=Object.keys(groups).sort();
-  if(!days.length){const e=document.createElement('div');e.className='empty';e.textContent='Keine weiteren Einträge.';list.appendChild(e)}
+  if(!days.length){const e=document.createElement('div');e.className='empty';e.textContent=T('Keine weiteren Einträge.');list.appendChild(e)}
   days.forEach(d=>{
     const h=document.createElement('div');h.className='day'+(d===t?' today':d<t?' over':'');
     const hasOpen=groups[d].some(i=>!i.done);
     h.innerHTML='';h.append(document.createTextNode(dayLabel(d)));
-    if(d<t&&hasOpen){const s=document.createElement('span');s.textContent='überfällig';h.appendChild(s)}
+    if(d<t&&hasOpen){const s=document.createElement('span');s.textContent=T('überfällig');h.appendChild(s)}
     list.appendChild(h);
     groups[d].sort((a,b)=>(a.done-b.done)||sortFn(a,b)).forEach(i=>list.appendChild(itemEl(i)));
   });
@@ -301,23 +520,23 @@ $('tTask').onclick=()=>setType('task');$('tEvent').onclick=()=>setType('event');
 $('fRem').onchange=()=>remTouched=true;
 function resetForm(){
   editId=null;remTouched=false;$('fTitle').value='';$('fNote').value='';$('fTime').value='';$('fDate').value=today();
-  $('formH').textContent='Neu eintragen';$('bAdd').textContent='Hinzufügen';$('bCancel').style.display='none';setType('task');
+  $('formH').textContent=T('Neu eintragen');$('bAdd').textContent=T('Hinzufügen');$('bCancel').style.display='none';setType('task');
 }
-function startEdit(it){
+function startEdit(it){showView('tasks');
   editId=it.id;setType(it.type);$('fTitle').value=it.title;$('fDate').value=it.date;$('fTime').value=it.time||'';
   $('fRem').value=String(it.remind||0);$('fNote').value=it.note||'';
-  $('formH').textContent='Bearbeiten';$('bAdd').textContent='Speichern';$('bCancel').style.display='block';
+  $('formH').textContent=T('Bearbeiten');$('bAdd').textContent=T('Speichern');$('bCancel').style.display='block';
   $('fTitle').scrollIntoView({behavior:'smooth',block:'center'});
 }
 $('bCancel').onclick=resetForm;
 function submit(){
   const title=$('fTitle').value.trim();
-  if(!title){toast('Bitte einen Titel eingeben');$('fTitle').focus();return}
+  if(!title){toast(T('Bitte einen Titel eingeben'));$('fTitle').focus();return}
   const date=$('fDate').value||today();
   const data={type,title,date,time:$('fTime').value||'',remind:+$('fRem').value||0,note:$('fNote').value.trim()};
   if(editId){const it=items.find(i=>i.id===editId);Object.assign(it,data);touch(it);delete snooze[it.id];LS.set('td.snooze',snooze)}
   else items.push({id:uid(),done:false,deleted:false,updatedAt:Date.now(),...data});
-  persist();toast(editId?'Gespeichert':(type==='event'?'Termin eingetragen':'Aufgabe eingetragen'));
+  persist();toast(editId?T('Gespeichert'):(type==='event'?T('Termin eingetragen'):T('Aufgabe eingetragen')));
   const keepDate=date;resetForm();$('fDate').value=keepDate;
   render();scheduleSync();check();
 }
@@ -326,19 +545,70 @@ $('fTitle').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
 document.querySelectorAll('#viewTasks .tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#viewTasks .tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');filter=b.dataset.f;render();
 });
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  $('viewTasks').style.display=b.dataset.v==='tasks'?'':'none';
-  $('viewVault').style.display=b.dataset.v==='vault'?'':'none';
-  if(b.dataset.v==='vault')vaultUI();
-});
+function showView(v){
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  $('viewTasks').style.display=v==='tasks'?'':'none';
+  $('viewCal').style.display=v==='cal'?'':'none';
+  $('viewVault').style.display=v==='vault'?'':'none';
+  if(v==='vault')vaultUI();
+  if(v==='cal')renderCal();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+
+/* ---------- Kalender ---------- */
+let cal={y:new Date().getFullYear(),m:new Date().getMonth()},calSel=today();
+function render(){renderMain();renderCal()}
+function renderCal(){
+  const g=$('calGrid');if(!g)return;
+  const loc=LOC(),first=new Date(cal.y,cal.m,1);
+  $('calTitle').textContent=first.toLocaleDateString(loc,{month:'long',year:'numeric'});
+  $('cMonth').value=cal.y+'-'+pad(cal.m+1);
+  g.innerHTML='';
+  for(let i=0;i<7;i++){const e=document.createElement('div');e.className='cal-wd';e.textContent=new Date(2024,0,1+i).toLocaleDateString(loc,{weekday:'short'});g.appendChild(e)}
+  const start=new Date(cal.y,cal.m,1-((first.getDay()+6)%7));
+  const by={};items.filter(i=>!i.deleted).forEach(i=>(by[i.date]=by[i.date]||[]).push(i));
+  const td=today();
+  for(let k=0;k<42;k++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),ds=ymd(d);
+    const c=document.createElement('button');
+    c.className='cal-d'+(d.getMonth()!==cal.m?' other':'')+(ds===td?' today':'')+(ds===calSel?' sel':'');
+    c.setAttribute('aria-label',d.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    const n=document.createElement('span');n.className='cal-n';n.textContent=d.getDate();c.appendChild(n);
+    const list=(by[ds]||[]).sort(sortFn);
+    if(list.length){
+      const dots=document.createElement('div');dots.className='cal-dots';
+      list.slice(0,4).forEach(i=>{const x=document.createElement('span');x.className='cd'+(i.type==='event'?' e':'')+(i.done?' dn':'');dots.appendChild(x)});
+      c.appendChild(dots);
+      const ev=document.createElement('div');ev.className='cal-evs';
+      list.slice(0,2).forEach(i=>{const x=document.createElement('div');x.className='cal-ev '+i.type+(i.done?' dn':'');x.textContent=(i.time?i.time+' ':'')+i.title;ev.appendChild(x)});
+      if(list.length>2){const m=document.createElement('div');m.className='cal-more';m.textContent='+'+(list.length-2);ev.appendChild(m)}
+      c.appendChild(ev);
+    }
+    c.onclick=()=>{calSel=ds;if(d.getMonth()!==cal.m||d.getFullYear()!==cal.y)cal={y:d.getFullYear(),m:d.getMonth()};renderCal()};
+    g.appendChild(c);
+  }
+  $('calDayH').textContent=dayLabel(calSel);
+  const box=$('calDay');box.innerHTML='';
+  const dl=(by[calSel]||[]).sort((a,b)=>(a.done-b.done)||sortFn(a,b));
+  if(!dl.length){const e=document.createElement('div');e.className='empty';e.textContent=T('Keine Einträge an diesem Tag.');box.appendChild(e)}
+  dl.forEach(i=>box.appendChild(itemEl(i)));
+}
+function calMove(n){cal.m+=n;if(cal.m<0){cal.m=11;cal.y--}if(cal.m>11){cal.m=0;cal.y++}renderCal()}
+$('calPrev').onclick=()=>calMove(-1);$('calNext').onclick=()=>calMove(1);
+$('calToday').onclick=()=>{const n=new Date();cal={y:n.getFullYear(),m:n.getMonth()};calSel=today();renderCal()};
+$('calTitle').onclick=()=>{try{$('cMonth').showPicker()}catch(e){$('cMonth').focus()}};
+$('cMonth').onchange=()=>{const v=$('cMonth').value.split('-');if(v.length===2){cal={y:+v[0],m:+v[1]-1};renderCal()}};
+$('calAdd').onclick=()=>{showView('tasks');$('fDate').value=calSel;$('fTitle').focus();$('fTitle').scrollIntoView({behavior:'smooth',block:'center'})};
+let swx=null;
+$('calGrid').addEventListener('touchstart',e=>{swx=e.touches[0].clientX},{passive:true});
+$('calGrid').addEventListener('touchend',e=>{if(swx==null)return;const dx=e.changedTouches[0].clientX-swx;swx=null;if(Math.abs(dx)>60)calMove(dx<0?1:-1)},{passive:true});
 
 /* ---------- Sprache ---------- */
 const L=p=>new RegExp('(?<![\\p{L}])'+p+'(?![\\p{L}])','iu');
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','oktober','dezember'];
 MON[9]='oktober';MON[10]='november';
 const WD={sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6};
-function parseSpeech(raw){
+function parseSpeechDe(raw){
   let s=' '+raw.trim()+' ',date=null,time=null,tp=null;
   let m;
   if((m=s.match(/^\s*(?:neuer?|neue)?\s*termin[:,]?\s+/iu))){tp='event';s=' '+s.slice(m[0].length)}
@@ -365,23 +635,48 @@ function parseSpeech(raw){
   if(s)s=s[0].toUpperCase()+s.slice(1);
   return{title:s,date,time,type:tp};
 }
+const MONEN=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const WDEN={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
+function parseSpeechEn(raw){
+  let s=' '+raw.trim()+' ',date=null,time=null,tp=null,m;
+  if((m=s.match(/^\s*(?:new\s+)?(?:appointment|meeting|event)[:,]?\s+/i))){tp='event';s=' '+s.slice(m[0].length)}
+  else if((m=s.match(/^\s*(?:new\s+)?(?:task|to-?do)[:,]?\s+/i))){tp='task';s=' '+s.slice(m[0].length)}
+  const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const add=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return ymd(d)};
+  const cut=re=>{const r=s.match(re);if(r){s=s.replace(re,' ');return r}return null};
+  const mons=MONEN.join('|');
+  if(cut(/\b(?:on\s+)?(?:the\s+)?day after tomorrow\b/i))date=add(2);
+  else if(cut(/\b(?:for\s+)?tomorrow\b/i))date=add(1);
+  else if(cut(/\b(?:for\s+)?today\b/i))date=add(0);
+  const mk=(y,mo,d,hasY)=>{let dt=new Date(y,mo,d);if(!hasY&&dt<t0)dt=new Date(y+1,mo,d);return ymd(dt)};
+  if(!date&&(m=cut(new RegExp('\\b(?:on\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+mons+')(?:\\s+(\\d{4}))?\\b','i'))))date=mk(m[3]?+m[3]:now.getFullYear(),MONEN.indexOf(m[2].toLowerCase()),+m[1],!!m[3]);
+  if(!date&&(m=cut(new RegExp('\\b(?:on\\s+)?('+mons+')\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b','i'))))date=mk(m[3]?+m[3]:now.getFullYear(),MONEN.indexOf(m[1].toLowerCase()),+m[2],!!m[3]);
+  if(!date&&(m=cut(new RegExp('\\b(?:(?:on|next)\\s+)+('+Object.keys(WDEN).join('|')+')\\b','i')))){let diff=(WDEN[m[1].toLowerCase()]-now.getDay()+7)%7;if(diff===0)diff=7;date=add(diff)}
+  if((m=cut(/\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?/i))){let h=+m[1]%12;if(m[3].toLowerCase()==='p')h+=12;time=pad(h)+':'+(m[2]||'00')}
+  else if((m=cut(/\b(?:at\s+)?(\d{1,2}):(\d{2})\b/i)))time=pad(+m[1])+':'+m[2];
+  else if((m=cut(/\bat\s+(\d{1,2})\s*o'?clock\b/i)))time=pad(+m[1])+':00';
+  s=s.replace(/\s+(?:on|at|for|by)\s*$/i,' ').replace(/\s{2,}/g,' ').replace(/^[\s,:.\-–]+|[\s,:.\-–]+$/g,'');
+  if(s)s=s[0].toUpperCase()+s.slice(1);
+  return{title:s,date,time,type:tp};
+}
+function parseSpeech(raw){return lang==='de'?parseSpeechDe(raw):lang==='en'?parseSpeechEn(raw):{title:raw.trim(),date:null,time:null,type:null}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
-if(!SR){$('bMic').style.opacity='.4';$('voiceHint').textContent='Spracheingabe wird in diesem Browser nicht unterstützt (Chrome/Edge/Safari nutzen).'}
+if(!SR){$('bMic').style.opacity='.4';$('voiceHint').textContent=T('Spracheingabe wird in diesem Browser nicht unterstützt (Chrome/Edge/Safari nutzen).')}
 $('bMic').onclick=()=>{
-  if(!SR){toast('Spracheingabe nicht verfügbar');return}
+  if(!SR){toast(T('Spracheingabe nicht verfügbar'));return}
   if(rec){rec.stop();return}
-  rec=new SR();rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;
+  rec=new SR();rec.lang=LANGS[lang].sr;rec.interimResults=true;rec.continuous=false;
   const mic=$('bMic');mic.classList.add('rec');
   let last='';
   rec.onresult=e=>{last=Array.from(e.results).map(r=>r[0].transcript).join(' ');$('fTitle').value=last};
-  rec.onerror=e=>{toast(e.error==='not-allowed'?'Mikrofon nicht erlaubt':'Sprachfehler: '+e.error)};
+  rec.onerror=e=>{toast(e.error==='not-allowed'?T('Mikrofon nicht erlaubt'):T('Sprachfehler: {0}',e.error))};
   rec.onend=()=>{
     mic.classList.remove('rec');rec=null;
     if(last){const p=parseSpeech(last);
       if(p.type)setType(p.type);if(p.date)$('fDate').value=p.date;if(p.time)$('fTime').value=p.time;
       $('fTitle').value=p.title||last;
-      toast('Erkannt – prüfen und „Hinzufügen“');}
+      toast(T('Erkannt – prüfen und „Hinzufügen“'));}
   };
   try{rec.start()}catch(e){rec=null;mic.classList.remove('rec')}
 };
@@ -411,13 +706,13 @@ function showRem(){
     const it=items.find(x=>x.id===id);
     const d=document.createElement('div');d.className='rem '+it.type;
     const b=document.createElement('b');b.textContent=it.title;
-    const m=document.createElement('div');m.className='mt';m.style.color='var(--mut)';m.textContent=(it.type==='event'?'Termin':'Aufgabe')+' · '+dayLabel(it.date)+' · '+(it.time||'ganztägig');
+    const m=document.createElement('div');m.className='mt';m.style.color='var(--mut)';m.textContent=(it.type==='event'?T('Termin'):T('Aufgabe'))+' · '+dayLabel(it.date)+' · '+(it.time||T('ganztägig'));
     const a=document.createElement('div');a.className='a';
-    const ok=document.createElement('button');ok.className='go';ok.textContent='✓ Erledigt';
+    const ok=document.createElement('button');ok.className='go';ok.textContent=T('✓ Erledigt');
     ok.onclick=()=>{it.done=true;touch(it);persist();pending=pending.filter(x=>x!==id);render();scheduleSync();showRem()};
-    const sn=document.createElement('button');sn.textContent='+10 Min.';
+    const sn=document.createElement('button');sn.textContent=T('+10 Min.');
     sn.onclick=()=>{snooze[id]=Date.now()+600000;LS.set('td.snooze',snooze);pending=pending.filter(x=>x!==id);showRem()};
-    const cl=document.createElement('button');cl.textContent='OK';
+    const cl=document.createElement('button');cl.textContent=T('OK');
     cl.onclick=()=>{pending=pending.filter(x=>x!==id);showRem()};
     a.append(ok,sn,cl);d.append(b,m,a);box.appendChild(d);
   });
@@ -426,7 +721,7 @@ function showRem(){
 $('remClose').onclick=()=>{pending=[];showRem()};
 async function notify(it){
   if(!('Notification' in window)||Notification.permission!=='granted')return;
-  const opt={body:(it.type==='event'?'Termin':'Aufgabe')+' · '+(it.time||'heute'),tag:it.id,icon:'icon-192.png',badge:'icon-192.png',vibrate:[300,150,300],requireInteraction:true};
+  const opt={body:(it.type==='event'?T('Termin'):T('Aufgabe'))+' · '+(it.time||T('heute')),tag:it.id,icon:'icon-192.png',badge:'icon-192.png',vibrate:[300,150,300],requireInteraction:true};
   try{const reg=await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification('⏰ '+it.title,opt);else new Notification('⏰ '+it.title,opt)}catch(e){}
 }
 function check(){
@@ -501,75 +796,75 @@ function vaultUI(){
   $('vLock').style.display=vaultKey?'none':'';$('vOpen').style.display=vaultKey?'':'none';
   if(vaultKey){renderVault();return}
   $('vErr').textContent='';
-  $('vLockH').textContent=has?'🔐 Tresor gesperrt':'🔐 Tresor einrichten';
-  $('vLockT').textContent=has?'PIN eingeben, um deine Passwörter zu öffnen.':'Lege eine PIN fest (mindestens 4 Zeichen, besser 6+). Ohne PIN können die Daten nicht gelesen werden – es gibt keine Wiederherstellung.';
-  $('vPin2').style.display=has?'none':'';$('vGo').textContent=has?'Entsperren':'PIN festlegen';
+  $('vLockH').textContent=has?T('🔐 Tresor gesperrt'):T('🔐 Tresor einrichten');
+  $('vLockT').textContent=has?T('PIN eingeben, um deine Passwörter zu öffnen.'):T('Lege eine PIN fest (mindestens 4 Zeichen, besser 6+). Ohne PIN können die Daten nicht gelesen werden – es gibt keine Wiederherstellung.');
+  $('vPin2').style.display=has?'none':'';$('vGo').textContent=has?T('Entsperren'):T('PIN festlegen');
 }
 $('vGo').onclick=async()=>{
   const pin=$('vPin').value,err=$('vErr');err.textContent='';
-  if(!window.crypto||!crypto.subtle){err.textContent='Verschlüsselung nicht verfügbar (HTTPS nötig).';return}
+  if(!window.crypto||!crypto.subtle){err.textContent=T('Verschlüsselung nicht verfügbar (HTTPS nötig).');return}
   let local=LS.get('td.vault',null);
   if(!local){
-    if(cfg.token){await sync();local=LS.get('td.vault',null);if(local){vaultUI();$('vErr').textContent='Tresor von GitHub geladen – bitte mit deiner PIN entsperren.';return}}
-    if(pin.length<4){err.textContent='PIN zu kurz (min. 4 Zeichen).';return}
-    if(pin!==$('vPin2').value){err.textContent='PINs stimmen nicht überein.';return}
+    if(cfg.token){await sync();local=LS.get('td.vault',null);if(local){vaultUI();$('vErr').textContent=T('Tresor von GitHub geladen – bitte mit deiner PIN entsperren.');return}}
+    if(pin.length<4){err.textContent=T('PIN zu kurz (min. 4 Zeichen).');return}
+    if(pin!==$('vPin2').value){err.textContent=T('PINs stimmen nicht überein.');return}
     vaultSalt=b64(crypto.getRandomValues(new Uint8Array(16)));vaultKey=await deriveKey(pin,vaultSalt);vault=[];
-    await saveVault();$('vPin').value='';$('vPin2').value='';bumpLock();vaultUI();toast('Tresor eingerichtet ✓');return;
+    await saveVault();$('vPin').value='';$('vPin2').value='';bumpLock();vaultUI();toast(T('Tresor eingerichtet ✓'));return;
   }
-  if(Date.now()<blockUntil){err.textContent='Zu viele Versuche – bitte kurz warten.';return}
+  if(Date.now()<blockUntil){err.textContent=T('Zu viele Versuche – bitte kurz warten.');return}
   try{
     const key=await deriveKey(pin,local.salt);
     vault=await decBlob(local,key);vaultKey=key;vaultSalt=local.salt;fails=0;
     $('vPin').value='';bumpLock();vaultUI();sync();
   }catch(e){
-    fails++;if(fails>=5){blockUntil=Date.now()+30000;fails=0;err.textContent='5 Fehlversuche – 30 Sekunden Sperre.'}else err.textContent='Falsche PIN.';
+    fails++;if(fails>=5){blockUntil=Date.now()+30000;fails=0;err.textContent=T('5 Fehlversuche – 30 Sekunden Sperre.')}else err.textContent=T('Falsche PIN.');
   }
 };
 $('vPin').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('vPin2').style.display==='none')$('vGo').click()});
 $('vPin2').addEventListener('keydown',e=>{if(e.key==='Enter')$('vGo').click()});
 $('vLockBtn').onclick=lockVault;
 $('vChg').onclick=async()=>{
-  const n=prompt('Neue PIN (min. 4 Zeichen):');if(n==null)return;
-  if(n.length<4){toast('PIN zu kurz');return}
-  if(prompt('Neue PIN wiederholen:')!==n){toast('PINs stimmen nicht überein');return}
+  const n=prompt(T('Neue PIN (min. 4 Zeichen):'));if(n==null)return;
+  if(n.length<4){toast(T('PIN zu kurz'));return}
+  if(prompt(T('Neue PIN wiederholen:'))!==n){toast(T('PINs stimmen nicht überein'));return}
   vaultSalt=b64(crypto.getRandomValues(new Uint8Array(16)));vaultKey=await deriveKey(n,vaultSalt);
-  await saveVault();toast('PIN geändert ✓ (auf anderen Geräten neue PIN verwenden)');
+  await saveVault();toast(T('PIN geändert ✓ (auf anderen Geräten neue PIN verwenden)'));
 };
 $('vEye').onclick=()=>{const p=$('vPass');p.type=p.type==='password'?'text':'password'};
 $('vSearch').oninput=()=>renderVault();
-function vReset(){vEditId=null;$('vName').value='';$('vUser').value='';$('vPass').value='';$('vPass').type='password';$('vFormH').textContent='Neuer Eintrag';$('vCancel').style.display='none'}
+function vReset(){vEditId=null;$('vName').value='';$('vUser').value='';$('vPass').value='';$('vPass').type='password';$('vFormH').textContent=T('Neuer Eintrag');$('vCancel').style.display='none'}
 $('vCancel').onclick=vReset;
 $('vAdd').onclick=async()=>{
   const name=$('vName').value.trim(),user=$('vUser').value.trim(),pass=$('vPass').value;
-  if(!user&&!pass&&!name){toast('Bitte Benutzer und Passwort eingeben');return}
+  if(!user&&!pass&&!name){toast(T('Bitte Benutzer und Passwort eingeben'));return}
   if(vEditId){const e=vault.find(x=>x.id===vEditId);Object.assign(e,{name,user,pass,updatedAt:Date.now()})}
   else vault.push({id:uid(),name,user,pass,deleted:false,updatedAt:Date.now()});
-  vReset();renderVault();await saveVault();toast('Gespeichert ✓');
+  vReset();renderVault();await saveVault();toast(T('Gespeichert ✓'));
 };
 function copy(txt,what){
-  navigator.clipboard.writeText(txt).then(()=>{toast(what+' kopiert (Zwischenablage wird in 30 s geleert)');setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}).catch(()=>toast('Kopieren nicht möglich'));
+  navigator.clipboard.writeText(txt).then(()=>{toast(T('{0} kopiert (Zwischenablage wird in 30 s geleert)',what));setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}).catch(()=>toast(T('Kopieren nicht möglich')));
 }
 function renderVault(){
   const box=$('vList');if(!box)return;box.innerHTML='';
   const q=$('vSearch').value.trim().toLowerCase();
   const list=vault.filter(e=>!e.deleted&&(!q||(e.name||'').toLowerCase().includes(q)||(e.user||'').toLowerCase().includes(q)))
     .sort((a,b)=>(a.name||a.user||'').toLowerCase().localeCompare((b.name||b.user||'').toLowerCase(),'de'));
-  if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent=q?'Nichts gefunden.':'Noch keine Passwörter gespeichert.';box.appendChild(e)}
+  if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent=q?T('Nichts gefunden.'):T('Noch keine Passwörter gespeichert.');box.appendChild(e)}
   list.forEach(e=>{
     const el=document.createElement('div');el.className='item';
     const bd=document.createElement('div');bd.className='bd';bd.style.cursor='default';
-    const t=document.createElement('div');t.className='tt';t.textContent=e.name||'(ohne Bezeichnung)';
+    const t=document.createElement('div');t.className='tt';t.textContent=e.name||T('(ohne Bezeichnung)');
     const u=document.createElement('div');u.className='mt';u.textContent='👤 '+(e.user||'–');
     const p=document.createElement('div');p.className='mt';let shown=false;p.textContent='🔑 ••••••••';
     bd.append(t,u,p);
     const mk=(txt,fn,al)=>{const b=document.createElement('button');b.className='x';b.textContent=txt;b.setAttribute('aria-label',al);b.onclick=fn;return b};
     const col=document.createElement('div');col.style.cssText='display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:130px';
     col.append(
-      mk('👁',()=>{shown=!shown;p.textContent='🔑 '+(shown?e.pass:'••••••••')},'Anzeigen'),
-      mk('👤',()=>copy(e.user||'','Benutzer'),'Benutzer kopieren'),
-      mk('🔑',()=>copy(e.pass||'','Passwort'),'Passwort kopieren'),
-      mk('✎',()=>{vEditId=e.id;$('vName').value=e.name||'';$('vUser').value=e.user||'';$('vPass').value=e.pass||'';$('vFormH').textContent='Bearbeiten';$('vCancel').style.display='block';$('vName').scrollIntoView({behavior:'smooth',block:'center'})},'Bearbeiten'),
-      mk('🗑',async()=>{if(confirm('Eintrag „'+(e.name||e.user)+'“ löschen?')){e.deleted=true;e.pass='';e.user='';e.updatedAt=Date.now();renderVault();await saveVault()}},'Löschen')
+      mk('👁',()=>{shown=!shown;p.textContent='🔑 '+(shown?e.pass:'••••••••')},T('Anzeigen')),
+      mk('👤',()=>copy(e.user||'',T('Benutzer')),T('Benutzer kopieren')),
+      mk('🔑',()=>copy(e.pass||'',T('Passwort')),T('Passwort kopieren')),
+      mk('✎',()=>{vEditId=e.id;$('vName').value=e.name||'';$('vUser').value=e.user||'';$('vPass').value=e.pass||'';$('vFormH').textContent=T('Bearbeiten');$('vCancel').style.display='block';$('vName').scrollIntoView({behavior:'smooth',block:'center'})},T('Bearbeiten')),
+      mk('🗑',async()=>{if(confirm(T('Eintrag „{0}“ löschen?',e.name||e.user))){e.deleted=true;e.pass='';e.user='';e.updatedAt=Date.now();renderVault();await saveVault()}},T('Löschen'))
     );
     el.append(bd,col);box.appendChild(el);
   });
@@ -599,8 +894,8 @@ async function findGist(){
   return '';
 }
 async function sync(manual){
-  if(!cfg.token){if(manual)toast('Bitte zuerst GitHub-Token eintragen');return}
-  if(syncing)return;syncing=true;setDot('busy','Synchronisiere …');
+  if(!cfg.token){if(manual)toast(T('Bitte zuerst GitHub-Token eintragen'));return}
+  if(syncing)return;syncing=true;setDot('busy',T('Synchronisiere …'));
   try{
     if(!cfg.gistId){cfg.gistId=await findGist();LS.set('td.cfg',cfg)}
     let remote=[],remoteVault=null,remotePush=null;
@@ -631,18 +926,18 @@ async function sync(manual){
     }
     if(LS.get('td.subDrop',null))LS.set('td.subDrop',null);
     cfg.lastSync=Date.now();LS.set('td.cfg',cfg);
-    setDot('ok','Synchronisiert '+new Date().toLocaleTimeString('de-DE'));
+    setDot('ok',T('Synchronisiert {0}',new Date().toLocaleTimeString(LOC())));
     if(changedLocal)render();
-    if(manual)toast('Synchronisiert ✓');
+    if(manual)toast(T('Synchronisiert ✓'));
     updStat();check();
   }catch(e){
-    setDot('err','Sync-Fehler '+(e.status||e.message));
-    if(manual)toast(e.status===401?'Token ungültig':'Sync-Fehler: '+(e.status||e.message));
-    $('sStat').textContent='Fehler: '+(e.status===401?'Token ungültig/abgelaufen':e.status===403?'Keine Berechtigung (Token braucht „gist“)':e.message);
+    setDot('err',T('Sync-Fehler {0}',e.status||e.message));
+    if(manual)toast(e.status===401?T('Token ungültig'):T('Sync-Fehler: {0}',e.status||e.message));
+    $('sStat').textContent=T('Fehler: ')+(e.status===401?T('Token ungültig/abgelaufen'):e.status===403?T('Keine Berechtigung (Token braucht „gist“)'):e.message);
   }finally{syncing=false}
 }
 function scheduleSync(){if(!cfg.token)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500)}
-function updStat(){$('sStat').textContent=cfg.token?('Verbunden'+(cfg.lastSync?' · zuletzt '+new Date(cfg.lastSync).toLocaleString('de-DE'):'')):'Nicht verbunden – Daten liegen nur auf diesem Gerät.'}
+function updStat(){$('sStat').textContent=cfg.token?(T('Verbunden')+(cfg.lastSync?T(' · zuletzt ')+new Date(cfg.lastSync).toLocaleString(LOC()):'')):T('Nicht verbunden – Daten liegen nur auf diesem Gerät.')}
 setInterval(()=>sync(),60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();check();wake()}});
 addEventListener('online',()=>sync());
@@ -657,7 +952,7 @@ function buildPush(remote,list){
   if(mine&&!subs.some(s=>s.sub.endpoint===mine.endpoint))subs.push({sub:mine,added:Date.now()});
   if(!subs.length&&!remote)return null;
   const now=Date.now();
-  const reminders=list.filter(i=>!i.deleted&&!i.done).map(i=>({id:i.id,title:i.title,at:dueAt(i)-(i.remind||0)*60000,body:(i.type==='event'?'Termin':'Aufgabe')+' · '+(i.time||'heute')}))
+  const reminders=list.filter(i=>!i.deleted&&!i.done).map(i=>({id:i.id,title:i.title,at:dueAt(i)-(i.remind||0)*60000,body:(i.type==='event'?T('Termin'):T('Aufgabe'))+' · '+(i.time||T('heute'))}))
     .filter(r=>r.at>now-15*60000&&r.at<now+90*864e5).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
   const out={version:1,subs,reminders};
   const norm=o=>JSON.stringify({s:(o&&o.subs||[]).map(x=>x.sub.endpoint).sort(),r:(o&&o.reminders)||[]});
@@ -665,19 +960,19 @@ function buildPush(remote,list){
 }
 function updPush(){
   const on=!!LS.get('td.sub',null);
-  $('sPush').textContent=on?'📲 Push deaktivieren':'📲 Push-Erinnerungen aktivieren';
-  $('sPushStat').textContent=on?'Push aktiv auf diesem Gerät – Erinnerungen kommen auch bei geschlossener App.':'Push ist auf diesem Gerät aus.';
+  $('sPush').textContent=on?T('📲 Push deaktivieren'):T('📲 Push-Erinnerungen aktivieren');
+  $('sPushStat').textContent=on?T('Push aktiv auf diesem Gerät – Erinnerungen kommen auch bei geschlossener App.'):T('Push ist auf diesem Gerät aus.');
 }
 async function enablePush(){
-  if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('Push hier nicht möglich (iPhone: App erst zum Home-Bildschirm hinzufügen)');return}
-  if(!cfg.token){toast('Zuerst GitHub-Token eintragen');return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast(T('Push hier nicht möglich (iPhone: App erst zum Home-Bildschirm hinzufügen)'));return}
+  if(!cfg.token){toast(T('Zuerst GitHub-Token eintragen'));return}
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('Benachrichtigungen nicht erlaubt');return}
+    if(perm!=='granted'){toast(T('Benachrichtigungen nicht erlaubt'));return}
     const reg=await navigator.serviceWorker.ready;
     const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(PUSH_KEY)});
-    LS.set('td.sub',sub.toJSON());LS.set('td.subDrop',null);updPush();await sync(true);toast('Push aktiviert ✓');
-  }catch(e){toast('Push-Fehler: '+(e.message||e))}
+    LS.set('td.sub',sub.toJSON());LS.set('td.subDrop',null);updPush();await sync(true);toast(T('Push aktiviert ✓'));
+  }catch(e){toast(T('Push-Fehler: {0}',e.message||e))}
 }
 async function disablePush(){
   try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){LS.set('td.subDrop',sub.endpoint);await sub.unsubscribe()}}catch(e){}
@@ -691,8 +986,8 @@ $('sSave').onclick=()=>{const t=$('sTok').value.trim();if(t!==cfg.token){cfg.gis
 $('sPush').onclick=()=>LS.get('td.sub',null)?disablePush():enablePush();
 $('sSound').onclick=()=>{unlock();beep()};
 $('sNotif').onclick=async()=>{
-  if(!('Notification' in window)){toast('Nicht unterstützt');return}
-  const p=await Notification.requestPermission();toast(p==='granted'?'Benachrichtigungen aktiv ✓':'Nicht erlaubt');
+  if(!('Notification' in window)){toast(T('Nicht unterstützt'));return}
+  const p=await Notification.requestPermission();toast(p==='granted'?T('Benachrichtigungen aktiv ✓'):T('Nicht erlaubt'));
 };
 let wl=null;
 async function wake(){try{if(cfg.wake&&'wakeLock' in navigator&&!document.hidden)wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -704,17 +999,18 @@ $('sExp').onclick=()=>{
 $('sImp').onclick=()=>$('sFile').click();
 $('sFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const j=JSON.parse(await f.text());items=merge(items,j.items||[]);persist();render();scheduleSync();toast('Backup eingespielt ✓')}catch(x){toast('Datei ungültig')}
+  try{const j=JSON.parse(await f.text());items=merge(items,j.items||[]);persist();render();scheduleSync();toast(T('Backup eingespielt ✓'))}catch(x){toast(T('Datei ungültig'))}
   e.target.value='';
 };
 
 /* ---------- Start ---------- */
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-resetForm();render();updStat();updPush();wake();
+$('hLang').value=lang;$('hLang').onchange=()=>setLang($('hLang').value);
+resetForm();render();updStat();updPush();wake();document.documentElement.lang=lang;applyLang();
 if(cfg.token)sync();
 setTimeout(check,800);
-window.__td={parseSpeech,items:()=>items,check,sync};
+window.__td={parseSpeech,setLang,T,items:()=>items,check,sync};
 })();
 </script>
 </body>
